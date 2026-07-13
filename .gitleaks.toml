@@ -1,0 +1,15 @@
+# gitleaks configuration for namux
+# Default rules plus allowlist for synthetic test fixtures.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic test fixtures and docs samples"
+paths = [
+  # Go tests may use synthetic tokens/credentials by design
+  '''_test\.go$''',
+  # Env examples (placeholders only, if added later)
+  '''\.env\.example$''',
+  '''\.env\.test$''',
+]

@@ -1,0 +1,28 @@
+# Binaries
+/namux
+/namelix
+/bin/
+*.exe
+*.test
+*.out
+
+# Go
+vendor/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+
+# Local outputs
+*.csv
+out.json
+names.json
+coverage.out
+
+# Security scan artifacts
+.security-reports/
+
+# GoReleaser
+/dist/

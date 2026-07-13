@@ -1,0 +1,25 @@
+#!/usr/bin/env sh
+# Pre-push hook — refuse to push until verify + security gates pass.
+#
+# What runs:
+#   make pre-push   → fmt-check, vet, test, lint, build, security-push
+#   (gosec + gitleaks hard-fail; govulncheck warn unless GOVULNCHECK_STRICT=1)
+#
+# Skip only in genuine emergencies:
+#   git push --no-verify
+
+set -e
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || echo "")
+if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "master" ]; then
+	echo "✗ pre-push: refusing direct push to $BRANCH. Use a feature branch + PR."
+	exit 1
+fi
+
+echo "→ pre-push: make pre-push (verify + security-push)"
+make pre-push
+
+echo "✓ pre-push: all checks passed"

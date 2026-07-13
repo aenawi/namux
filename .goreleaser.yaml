@@ -1,0 +1,94 @@
+# GoReleaser config for namux.
+# Version is NEVER hardcoded here — it always comes from the git tag
+# which must match the VERSION file (see scripts/release.sh / make release).
+#
+# https://goreleaser.com
+
+version: 2
+
+project_name: namux
+
+before:
+  hooks:
+    - go mod tidy
+    - go test -race -count=1 ./...
+
+builds:
+  - id: namux
+    main: ./cmd/namux
+    binary: namux
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      - goos: windows
+        goarch: arm64
+    ldflags:
+      - -s -w
+      - -X github.com/aenawi/namux/internal/cli.Version={{.Version}}
+      - -X github.com/aenawi/namux/internal/cli.Commit={{.ShortCommit}}
+      - -X github.com/aenawi/namux/internal/cli.BuildDate={{.Date}}
+      - -X github.com/aenawi/namux/internal/cli.Codename={{.Env.RELEASE_CODENAME}}
+
+archives:
+  - id: default
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: >-
+      {{ .ProjectName }}_
+      {{- .Version }}_
+      {{- title .Os }}_
+      {{- if eq .Arch "amd64" }}x86_64
+      {{- else if eq .Arch "386" }}i386
+      {{- else }}{{ .Arch }}{{ end }}
+    files:
+      - LICENSE
+      - README.md
+      - CHANGELOG.md
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+      - Merge pull request
+      - Merge branch
+
+release:
+  github:
+    owner: aenawi
+    name: namux
+  name_template: "v{{.Version}} — {{.Env.RELEASE_CODENAME}}"
+  draft: false
+  prerelease: auto
+  footer: |
+    ---
+    **Version source of truth:** `VERSION` file in the repo (= `{{.Version}}`).
+    **Codename:** `{{.Env.RELEASE_CODENAME}}` (TAGtastic `arabian_birds`).
+
+    ```bash
+    # install
+    go install github.com/aenawi/namux/cmd/namux@v{{.Version}}
+
+    # or download a binary from the assets below, then:
+    ./namux version
+    ```
+
+snapshot:
+  version_template: "{{.Tag}}-next"
+
+# Verify the baked binary reports the right version (linux/amd64 artifact).
+# Runs after builds when goreleaser supports hooks on CI/local release.
